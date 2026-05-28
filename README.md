@@ -1,227 +1,268 @@
-# AG News Classifier: End-to-End Intelligent ML Application
+# AG News Classifier
+
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.4%2B-orange)
+![MLflow](https://img.shields.io/badge/MLflow-Tracking-blue)
+![pytest](https://img.shields.io/badge/tests-pytest-green)
+![Docker](https://img.shields.io/badge/Docker-supported-blue)
+![NLP](https://img.shields.io/badge/task-text%20classification-purple)
+
+End-to-end news topic classification project using the AG News dataset, TF-IDF features, scikit-learn models, MLflow experiment tracking, pytest tests, Docker support, and an optional Anthropic-powered explanation layer.
 
 ## Overview
 
-This project is an end-to-end intelligent application that classifies news articles into four categories — **World**, **Sports**, **Business**, and **Sci/Tech** — using the [AG News dataset](https://www.kaggle.com/datasets/amananandrai/ag-news-classification-dataset).
+This project classifies short news articles into one of four AG News categories:
 
-Users interact with the system in plain English. They describe a news story and the application parses their input, runs it through a trained ML classifier, and returns a category with a natural language explanation. For example:
+* World
+* Sports
+* Business
+* Sci/Tech
 
-> **You:** "Apple just announced a new chip that outperforms all competitors in benchmark tests."
-> **Assistant:** Category: Sci/Tech — This article involves science, technology, innovation, or research developments.
+The core classifier is intentionally separated from the language interface. The machine-learning pipeline handles vectorization, training, evaluation, and prediction, while the optional LLM layer helps parse user input and generate natural-language explanations. If no Anthropic API key is provided, the application can still run with deterministic fallback logic.
 
-The project emphasizes production-level thinking, including experiment tracking with MLflow, automated testing, and modular software architecture.
+Example interaction:
 
----
+> User: "Apple announced a new chip that outperforms competitors in benchmark tests."
+>
+> Prediction: Sci/Tech
+>
+> Explanation: The text describes technology, computing hardware, and product innovation.
 
-## Project Requirements
+## Why this project matters
 
-### 1. Data Preprocessing and Model Training
-- **Cleaning:** Handled missing values, categorical encoding, and feature scaling.
-- **Training:** Compared at least three configurations (e.g., Random Forest, XGBoost, or Neural Networks).
-- **Evaluation:** Models evaluated on a held-out test set using task-appropriate metrics (Accuracy, F1, RMSE, etc.).
+This repository demonstrates a practical ML workflow beyond a single notebook:
 
-### 2. Experiment Tracking (MLflow)
-The training workflow is fully integrated with **MLflow** to ensure reproducibility:
-- All hyperparameters, data versions, and evaluation metrics are logged per run.
-- The best-performing model is saved as a logged artifact.
-- `mlflow.search_runs()` is used to programmatically identify the best run.
+* reproducible text-classification pipeline
+* TF-IDF feature engineering for sparse text data
+* comparison of multiple baseline models
+* experiment tracking with MLflow
+* model selection based on weighted F1 score
+* modular source-code structure
+* unit tests with pytest
+* Docker-based runtime option
+* optional LLM interface without coupling the LLM to the classifier
 
-### 3. LLM-Powered Interface
-The application features a natural language layer built using the **Anthropic API**:
-- **Input Parsing:** The LLM extracts structured features from raw user text.
-- **Model Invocation:** The system loads the best-trained model to run inference on parsed data.
-- **Response Generation:** The LLM explains the prediction in a conversational format.
-- **Edge Case Handling:** Identifies incomplete queries and asks clarifying questions.
+## Repository structure
 
-### 4. Testing Suite
-Robustness is ensured via `pytest`:
-- **Preprocessing Tests:** Validate missing value handling and feature scaling.
-- **Model Tests:** Verify output shape, type, and performance thresholds.
-- **Interface Tests:** Ensure the LLM correctly parses natural language into model-ready features.
-
----
-
-## Repository Structure
-
-```
-capstone_project_sprint_18/
-├── README.md                   # Project documentation
-├── requirements.txt            # Python dependencies
-├── Dockerfile                  # Containerization setup
-├── .env.example                # Template for API keys (never commit .env)
+```text
+AG-News-Classifier/
+├── README.md
+├── requirements.txt
+├── Dockerfile
+├── .env.example
 ├── configs/
-│   └── config.yaml             # Training hyperparameters and settings
+│   └── config.yaml
 ├── src/
-│   ├── preprocess.py           # Data cleaning and feature engineering
-│   ├── train.py                # Model training with MLflow integration
-│   ├── evaluate.py             # Model evaluation utilities
-│   └── app.py                  # LLM interface application
+│   ├── preprocess.py
+│   ├── train.py
+│   ├── evaluate.py
+│   └── app.py
 ├── tests/
-│   ├── test_preprocess.py      # Unit tests for data pipeline
-│   ├── test_model.py           # Validation tests for ML model
-│   └── test_interface.py       # Tests for LLM parsing and logic
+│   ├── test_preprocess.py
+│   ├── test_model.py
+│   └── test_interface.py
 ├── notebooks/
-│   └── exploration.ipynb       # EDA and experimentation
+│   └── exploration.ipynb
 └── data/
-    └── .gitkeep                # Data directory (not committed to Git)
+    └── .gitkeep
 ```
 
----
+Data files and local MLflow artifacts are intentionally not committed.
 
-## Architecture Overview
+## Architecture
 
+```text
+User text
+   │
+   ▼
+Input parser
+   │   Optional Anthropic API layer; deterministic fallback if no API key is present
+   ▼
+TF-IDF vectorizer
+   │   Fit on training text and reused for evaluation/inference
+   ▼
+Best MLflow-tracked model
+   │   Selected by weighted F1 score
+   ▼
+Class prediction
+   │
+   ▼
+Explanation layer
+   │   Optional LLM explanation or static template
+   ▼
+Category + explanation
 ```
-User (plain English)
-        │
-        ▼
-  parse_input()          ← LLM (Anthropic API) if key present,
-        │                   rule-based split otherwise
-        ▼
- TF-IDF Vectorizer       ← fit on training set (Title + Description)
-        │                   combined via scipy sparse hstack
-        ▼
-  Best MLflow Model      ← loaded via mlflow.search_runs() → best f1_weighted
-        │
-        ▼
-  Class Index (1–4)
-        │
-        ▼
- explain_prediction()    ← LLM generates contextual explanation,
-        │                   or static template if no API key
-        ▼
-  Category + Explanation
+
+The classifier and LLM interface are deliberately decoupled. The model makes the prediction; the LLM layer only supports interaction and explanation. This keeps the ML system testable, reproducible, and replaceable.
+
+## Dataset
+
+This project uses the AG News topic classification dataset, available on Kaggle:
+
+https://www.kaggle.com/datasets/amananandrai/ag-news-classification-dataset
+
+The dataset contains four classes and the following standard split:
+
+| Split | Samples per class | Total samples |
+| ----- | ----------------: | ------------: |
+| Train |            30,000 |       120,000 |
+| Test  |             1,900 |         7,600 |
+
+Each row contains:
+
+| Column      | Description               |
+| ----------- | ------------------------- |
+| class index | Integer label from 1 to 4 |
+| title       | News headline             |
+| description | News article summary      |
+
+Label mapping:
+
+| Index | Label    |
+| ----: | -------- |
+|     1 | World    |
+|     2 | Sports   |
+|     3 | Business |
+|     4 | Sci/Tech |
+
+Place downloaded files under `data/raw/`. Dataset files are not committed to this repository.
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/drkianmaleki/AG-News-Classifier.git
+cd AG-News-Classifier
 ```
 
-The ML model and LLM are deliberately decoupled: the model handles the classification, and the LLM handles language understanding and explanation. This means the classifier can be swapped out without changing the interface layer.
+Create and activate a virtual environment:
 
----
+```bash
+python -m venv .venv
+source .venv/bin/activate  # macOS/Linux
+# .venv\Scripts\activate   # Windows PowerShell
+```
 
-## Getting Started
+Install dependencies:
 
-### Prerequisites
-- Python 3.9+
-- API key for your LLM provider (stored in `.env`)
+```bash
+pip install -r requirements.txt
+```
 
-### Installation
+Optional: create a local environment file for LLM-powered explanations:
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/your-username/your-project.git
-   cd your-project
-   ```
-
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. Set up environment variables:
-   ```bash
-   cp .env.example .env
-   # Edit .env and add your ANTHROPIC_API_KEY
-   ```
-
----
+```bash
+cp .env.example .env
+# Add ANTHROPIC_API_KEY to .env if using the Anthropic interface
+```
 
 ## Usage
 
-**Preprocess data:**
+Preprocess data:
+
 ```bash
 python src/preprocess.py
 ```
 
-**Train models and log to MLflow:**
+Train models and log experiments to MLflow:
+
 ```bash
 python src/train.py
 ```
 
-**View experiment results:**
+Evaluate trained models:
+
+```bash
+python src/evaluate.py
+```
+
+View MLflow runs locally:
+
 ```bash
 mlflow ui
 ```
 
-**Run the natural language interface:**
+Run the application interface:
+
 ```bash
 python src/app.py
 ```
 
-**Run the test suite:**
+Run tests:
+
 ```bash
 pytest tests/ -v
 ```
 
----
+## Docker
 
-## Results Summary
+Build the image:
 
-Five model configurations were trained and tracked with MLflow on the AG News dataset (120,000 training samples, 4 classes):
-
-| Model | Accuracy | F1 Weighted | F1 Macro | Precision |
-|---|---|---|---|---|
-| **LogisticRegression (C=1.0)** ✓ | **0.9077** | **0.9075** | **0.9075** | **0.9074** |
-| LogisticRegression (C=0.1) | 0.9003 | 0.9000 | 0.9000 | 0.9000 |
-| LinearSVC (C=1.0) | 0.9048 | 0.9046 | 0.9046 | 0.9045 |
-| RandomForest (100 trees) | 0.8656 | 0.8650 | 0.8650 | 0.8653 |
-| NaiveBayes | 0.8929 | 0.8925 | 0.8925 | 0.8924 |
-
-**Best model: LogisticRegression (C=1.0)** — selected by highest weighted F1 score (0.9075) via `mlflow.search_runs()`. Logistic Regression outperforms the other configurations on this task because TF-IDF produces high-dimensional sparse linear features that are well-suited to linear classifiers. LinearSVC is a close second (F1 0.9046), while RandomForest underperforms as expected on sparse text data due to its sensitivity to feature redundancy.
-
-Detailed logs and experiment comparisons can be viewed via the MLflow UI:
 ```bash
-mlflow ui
+docker build -t ag-news-classifier .
 ```
 
----
+Run the app:
 
-## Reflection
+```bash
+docker run --rm ag-news-classifier
+```
 
-**Challenges:** The main technical challenge was ensuring the TF-IDF vectorizers fitted on training data were reused consistently across training, evaluation, and the app — without data leakage from the test set. Structuring the pipeline so the same vocabulary is applied at inference time required careful separation of `fit_transform` (training only) from `transform` (validation/test/app).
+Run with an environment file for optional LLM explanations:
 
-**Learnings:** MLflow experiment tracking is invaluable for comparing models objectively. Using `mlflow.search_runs()` to programmatically rank runs by a target metric eliminates manual comparison and makes the best-model selection fully reproducible. Making the LLM interface optional (falling back to rule-based logic when no API key is present) also improved the robustness of the application.
+```bash
+docker run --rm --env-file .env ag-news-classifier
+```
 
-**Future Work:** Potential improvements include: (1) a lightweight web UI using Streamlit or Gradio, (2) fine-tuning a small transformer (e.g. DistilBERT) on AG News for higher accuracy, (3) adding hyperparameter search with MLflow's `mlflow.sklearn.autolog()`, and (4) streaming LLM responses for a more interactive experience.
+## Results
 
+Five model configurations were trained and tracked with MLflow on the AG News dataset.
 
-## Dataset
+| Model                          |   Accuracy | Weighted F1 |   Macro F1 |  Precision |
+| ------------------------------ | ---------: | ----------: | ---------: | ---------: |
+| **Logistic Regression, C=1.0** | **0.9077** |  **0.9075** | **0.9075** | **0.9074** |
+| Logistic Regression, C=0.1     |     0.9003 |      0.9000 |     0.9000 |     0.9000 |
+| LinearSVC, C=1.0               |     0.9048 |      0.9046 |     0.9046 |     0.9045 |
+| Random Forest, 100 trees       |     0.8656 |      0.8650 |     0.8650 |     0.8653 |
+| Naive Bayes                    |     0.8929 |      0.8925 |     0.8925 |     0.8924 |
 
-The dataset used in this project is the **AG News Topic Classification Dataset**, sourced from [Kaggle](https://www.kaggle.com/).
-Link to data : https://www.kaggle.com/datasets/amananandrai/ag-news-classification-dataset
+Best model: **Logistic Regression, C=1.0**, selected by highest weighted F1 score.
 
+The result is consistent with expectations for TF-IDF text classification: linear models typically perform well on high-dimensional sparse features, while tree-based methods often struggle with this representation.
 
-### Origin
+## Testing
 
-AG News is a collection of more than 1 million news articles gathered from over 2,000 news sources by [ComeToMyHead](http://www.di.unipi.it/~gulli/AG_corpus_of_news_articles.html), an academic news search engine active since July 2004. The dataset is provided by the academic community for research purposes in data mining, information retrieval, and related non-commercial activities.
+The pytest suite covers the main project layers:
 
-The topic classification dataset was constructed by Xiang Zhang (xiang.zhang@nyu.edu) and used as a text classification benchmark in:
+* preprocessing behavior
+* model output shape and type
+* minimum performance expectations
+* interface behavior and fallback logic
 
-> Xiang Zhang, Junbo Zhao, Yann LeCun. *Character-level Convolutional Networks for Text Classification.* Advances in Neural Information Processing Systems 28 (NIPS 2015).
+Run:
 
-### Description
+```bash
+pytest tests/ -v
+```
 
-The dataset is built from the 4 largest topic classes in the original corpus:
+## Project reflection
 
-| Split | Samples per class | Total samples |
-|-------|------------------|---------------|
-| Train | 30,000           | 120,000       |
-| Test  | 1,900            | 7,600         |
+The main technical challenge was keeping the vectorization pipeline consistent across training, evaluation, and inference. The TF-IDF vocabulary must be fit on training data only and then reused with `transform` for validation, test, and application inputs. This prevents leakage while keeping the deployed prediction path aligned with the training path.
 
-### Classes
+The MLflow integration makes model comparison reproducible by logging parameters, metrics, and artifacts for each run. The best run can then be selected programmatically rather than manually.
 
-| Index | Label |
-|-------|-------|
-| 1     | World |
-| 2     | Sports |
-| 3     | Business |
-| 4     | Sci/Tech |
+## Future work
 
-### File Format
+Potential improvements:
 
-| File | Description |
-|------|-------------|
-| `train.csv` | Training samples (120,000 rows) |
-| `test.csv` | Test samples (7,600 rows) |
-| `classes.txt` | Label index to class name mapping |
+* add a lightweight Streamlit or Gradio interface
+* add hyperparameter search with MLflow autologging
+* fine-tune a small transformer model such as DistilBERT
+* add a GitHub Actions workflow for automated tests
+* package the project as an installable Python module
 
-Each CSV contains 3 columns: **class index** (1–4), **title**, and **description**. Text fields are double-quoted; internal double quotes are escaped as `""`. Newlines within fields are escaped as `\n`.
+## Professional focus
 
-> **Note:** Data files are not committed to this repository. Download the dataset from Kaggle and place the files under `data/raw/`.
+This project is part of a machine-learning portfolio focused on reproducible applied ML, NLP, model evaluation, and deployment-aware project structure.
