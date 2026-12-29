@@ -33,3 +33,6 @@ Thumbs.db
 
 # Local MLflow database
 mlflow.db
+
+# Editor settings
+.vscode/
